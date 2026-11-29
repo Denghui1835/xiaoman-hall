@@ -66,7 +66,7 @@ h1 { margin: 0; font-size: clamp(24px,2.6vw,32px); font-weight: 760; letter-spac
 .prompt { margin: 9px 0; color: #52604f; font-size: 14px; line-height: 1.6; }
 .note { width: 100%; padding: 14px 17px 16px; border-radius: 5px 12px 12px 5px; color: #313c25; background: #dbe7af; border-left: 4px solid #a7b96c; box-shadow: 0 3px 9px #1d352716; }
 .note-label { display: block; color: #465234; font-size: 12px; letter-spacing: .1em; font-weight: 600; }
-.note p { margin: 7px 0 0; font-size: 15px; font-weight: 650; line-height: 1.55; }
+.note p { margin: 7px 0 0; white-space: pre-line; font-size: 15px; font-weight: 650; line-height: 1.55; }
 
 /* 答完的三段讲解 */
 .feedback { margin-top: 10px; padding: 12px 14px; border: 1px solid #dde2d6; border-radius: 12px; background: #fff; }
@@ -94,4 +94,5 @@ h1 { margin: 0; font-size: clamp(24px,2.6vw,32px); font-weight: 760; letter-spac
   .hint-slot { min-height: 88px; }
   .stage-hint { display: none; }
 }
+
 

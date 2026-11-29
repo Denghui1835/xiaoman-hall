@@ -234,7 +234,8 @@ function updateState(next) {
 function requestHint() {
   if (state !== 'reading' || !queue.length) return;
   const q = queue[qi];
-  ui['hint-body'].textContent = q.w;
+  // 便签指路，不给答案：只说这题落在哪个考点上
+  ui['hint-body'].textContent = `这道题在「${q.k}」。\n先别看选项，想清楚再选。`;
   paintNote(`第 ${qi + 1} 题`, '考的是这个', '想清楚再选');
   // 便签先给到手，动画跟上；小满没加载出来也能用
   ui.hint.hidden = false;
