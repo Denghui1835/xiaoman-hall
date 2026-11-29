@@ -9,7 +9,7 @@
 body { margin: 0; }
 button { font: inherit; }
 [hidden] { display: none !important; }
-.workspace { max-width: 1420px; margin: auto; padding: clamp(16px,4vw,52px); }
+.workspace { max-width: 1420px; margin: auto; padding: clamp(16px,4vw,52px); min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
 .masthead { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
 .masthead p { margin: 0; }
 .brand-mark { display: flex; align-items: end; justify-content: center; gap: 3px; width: 44px; height: 44px; padding-bottom: 11px; border-radius: 11px; background: #303e2f; }
@@ -94,5 +94,6 @@ h1 { margin: 0; font-size: clamp(24px,2.6vw,32px); font-weight: 760; letter-spac
   .hint-slot { min-height: 88px; }
   .stage-hint { display: none; }
 }
+
 
 
