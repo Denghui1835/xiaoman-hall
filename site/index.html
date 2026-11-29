@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>小满的自习室 · 书山有路 StudyTrail</title>
+  <meta name="description" content="一间能坐下来的自习室：小满陪你刷题，卡住了她递便签。">
+  <link rel="stylesheet" href="./study.css">
+  <script type="importmap">{"imports":{"three":"./build/three.module.js"}}</script>
+  <script type="module" src="./study.js"></script>
+</head>
+<body>
+  <main class="workspace">
+    <header class="masthead">
+      <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div><p class="brand">书山有路</p><p class="wordmark">STUDYTRAIL</p></div>
+      <span class="session"><span></span>小满的自习室</span>
+    </header>
+
+    <div class="study-grid">
+      <section class="stage" aria-label="小满的书桌">
+        <div id="scene" class="scene" aria-hidden="true"></div>
+        <div class="stage-status"><span></span><span id="status" role="status">小满正在准备</span></div>
+        <button id="character" class="character" type="button" aria-label="请小满帮我看看这道题" disabled></button>
+        <p id="scene-error" class="scene-error" role="alert" hidden></p>
+        <p class="stage-hint">点小满，或者按右下的「问小满」</p>
+      </section>
+
+      <section class="study-panel" aria-labelledby="question-title">
+        <div class="deck">
+          <span id="strategy" class="strategy">距考 3 天 · 保命模式</span>
+          <div class="days" role="group" aria-label="距考天数">
+            <button type="button" data-days="3" class="on">3 天</button>
+            <button type="button" data-days="14">14 天</button>
+            <button type="button" data-days="30">30 天</button>
+          </div>
+        </div>
+
+        <div id="courses" class="courses" role="group" aria-label="选课"></div>
+
+        <p class="subject" id="subject">数据结构 · 线性表</p>
+        <h1 id="question-title">第 1 题</h1>
+        <p id="stem" class="stem"></p>
+        <div id="options" class="options"></div>
+
+        <div class="hint-slot">
+          <p id="prompt" class="prompt">卡住了？向小满要一句提示。</p>
+          <div id="hint" class="note" role="status" hidden>
+            <span class="note-label">小满的便签</span>
+            <p id="hint-body"></p>
+          </div>
+        </div>
+
+        <div id="feedback" class="feedback" hidden></div>
+
+        <button id="next" class="action next" type="button" hidden>下一题 <span aria-hidden="true">→</span></button>
+        <button id="action" class="action" type="button" disabled>问小满 <span aria-hidden="true">↗</span></button>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
