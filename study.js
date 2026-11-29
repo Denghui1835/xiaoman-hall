@@ -35,6 +35,7 @@ const held = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.50, -.11, -.1
 /* ───────────────────────── 题库与策略 ───────────────────────── */
 
 const COURSES = [
+  { id: 'prim', name: '小学一年级' },
   { id: 'ds', name: '数据结构' },
   { id: 'math', name: '高等数学' },
   { id: 'la', name: '线性代数' },
@@ -49,7 +50,7 @@ const MODES = {
 };
 
 let days = 3;
-let course = 'ds';
+let course = 'prim';
 let queue = [];
 let qi = 0;
 let answered = false;
@@ -453,3 +454,4 @@ start().catch(error => {
   }
   ui.status.textContent = '小满还没来，先做题';
 });
+
