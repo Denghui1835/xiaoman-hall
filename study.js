@@ -4,7 +4,7 @@ import { BANK } from './bank.js';
 
 const ui = Object.fromEntries([
   'scene', 'scene-error', 'status', 'character', 'prompt', 'hint', 'action',
-  'hint-body', 'strategy', 'courses', 'subject', 'question-title', 'stem', 'options', 'feedback', 'next',
+  'hint-body', 'strategy', 'courses', 'subject', 'question-title', 'stem', 'options', 'feedback', 'next', 'praise',
 ].map(id => [id, document.getElementById(id)]));
 
 const sample = 30;
@@ -23,6 +23,7 @@ const states = {
   error: ['小满的场景未加载', '问小满', ''],
 };
 let state = 'loading';
+let praiseMode = false;
 let actor, mixer, motion, finger, note, renderer, camera, scene;
 let phaseTime = 0;
 const noteRest = new THREE.Vector3(-.238, .4166, .402);
@@ -133,6 +134,8 @@ function loadQuestion() {
   ui.feedback.replaceChildren();
   ui.next.hidden = true;
   ui.hint.hidden = true;
+  ui.praise.hidden = true;
+  praiseMode = false;
   paintNote(`第 ${qi + 1} 题`, '提示在右边', '先想清楚再选');
 }
 
@@ -171,11 +174,19 @@ function choose(picked) {
   ui.hint.hidden = true;
   ui.next.hidden = false;
   ui.action.disabled = true;
-  ui.status.textContent = ok ? '小满点了点头' : '小满把便签往前推了推';
+
+  if (ok) {
+    praiseCard();
+    ui.status.textContent = '小满举起一张赞卡';
+  } else {
+    ui.status.textContent = '小满把便签往前推了推';
+  }
 }
 
 function nextQuestion() {
   answered = false;
+  praiseMode = false;
+  ui.praise.hidden = true;
   qi = (qi + 1) % queue.length;
   loadQuestion();
   if (state === 'delivered' || state === 'offering') updateState('returning');
@@ -186,7 +197,7 @@ function nextQuestion() {
 
 let noteCanvas, noteCtx, noteTex;
 
-function paintNote(title, line1, line2) {
+function paintNote(title, line1, line2, big) {
   if (!noteCtx) return;
   const pen = noteCtx;
   pen.clearRect(0, 0, 256, 256);
@@ -195,11 +206,22 @@ function paintNote(title, line1, line2) {
   pen.fillStyle = '#bbc981';
   pen.fillRect(0, 0, 256, 18);
   pen.fillStyle = '#475534';
-  pen.font = 'bold 32px "Microsoft YaHei UI", "PingFang SC", sans-serif';
-  pen.fillText(title, 20, 72);
-  pen.font = '21px "Microsoft YaHei UI", "PingFang SC", sans-serif';
-  pen.fillText(line1, 20, 128);
-  pen.fillText(line2, 20, 162);
+  if (big) {
+    pen.textAlign = 'center';
+    pen.font = 'bold 104px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+    pen.fillText(title, 128, 132);
+    pen.font = 'bold 30px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+    pen.fillText(line1, 128, 186);
+    pen.font = '20px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+    pen.fillText(line2, 128, 218);
+    pen.textAlign = 'left';
+  } else {
+    pen.font = 'bold 32px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+    pen.fillText(title, 20, 72);
+    pen.font = '21px "Microsoft YaHei UI", "PingFang SC", sans-serif';
+    pen.fillText(line1, 20, 128);
+    pen.fillText(line2, 20, 162);
+  }
   if (noteTex) noteTex.needsUpdate = true;
 }
 
@@ -223,13 +245,31 @@ function updateState(next) {
   state = next;
   document.body.dataset.state = next;
   const [status, button, prompt] = states[next];
-  ui.status.textContent = status;
-  ui.action.textContent = button;
+  ui.status.textContent = praiseMode && next === 'offering' ? '小满在写点什么'
+    : praiseMode && next === 'delivered' ? '小满举起一张赞卡'
+      : status;
+  ui.action.textContent = praiseMode && next === 'delivered' ? '收起赞卡' : button;
   ui.prompt.textContent = prompt;
-  ui.prompt.hidden = !prompt;
-  ui.hint.hidden = next !== 'delivered' && next !== 'offering';
+  ui.prompt.hidden = !prompt || praiseMode;
+  ui.hint.hidden = (next !== 'delivered' && next !== 'offering') || praiseMode;
   ui.character.disabled = next !== 'reading';
   ui.action.disabled = next !== 'reading' && next !== 'delivered';
+}
+
+function flashPraise() {
+  ui.praise.hidden = false;
+  clearTimeout(flashPraise.timer);
+  flashPraise.timer = setTimeout(() => { ui.praise.hidden = true; }, 2200);
+}
+
+// 答对：她举起一张写着「赞」的便签，和递提示是同一个动作，只是递的东西不一样
+function praiseCard() {
+  flashPraise();
+  if (!motion) return;
+  praiseMode = true;
+  paintNote('赞', '答对了', '继续加油', true);
+  phaseTime = 0;
+  updateState('offering');
 }
 
 function requestHint() {
@@ -252,7 +292,10 @@ function requestHint() {
 ui.character.addEventListener('click', requestHint);
 ui.action.addEventListener('click', () => {
   if (state === 'reading') requestHint();
-  else if (state === 'delivered') updateState('returning');
+  else if (state === 'delivered') {
+    praiseMode = false;
+    updateState('returning');
+  }
 });
 ui.next.addEventListener('click', nextQuestion);
 window.addEventListener('studytrail:request-hint', requestHint);
@@ -363,6 +406,76 @@ window.addEventListener('pointermove', event => {
   gaze.ty = event.clientY / window.innerHeight - .5;
 });
 
+/* ───────────────────────── 答对了：小满比个赞 ───────────────────────── */
+
+// 每根骨头在局部空间再转一点，叠在暂停的递便签姿态上。
+// 手是右臂：抬大臂 → 折小臂 → 拇指伸直、四指收起来。
+const PRAISE_POSE = {
+  RightArm: [-0.95, 0.10, -0.55],
+  RightForeArm: [-0.15, -1.25, 0],
+  RightHand: [0, 0, 0.15],
+  RightHandThumb1: [0, 0, 0.55],
+  RightHandThumb2: [0, 0, 0.25],
+  RightHandIndex1: [0, 0, -1.15],
+  RightHandIndex2: [0, 0, -1.25],
+  RightHandMiddle1: [0, 0, -1.25],
+  RightHandMiddle2: [0, 0, -1.35],
+  RightHandRing1: [0, 0, -1.25],
+  RightHandRing2: [0, 0, -1.35],
+  RightHandPinky1: [0, 0, -1.25],
+  RightHandPinky2: [0, 0, -1.35],
+};
+
+const praiseJoints = [];
+let praiseW = 0;
+let praiseStart = -1;
+let praiseLock = false;
+const PRAISE_HOLD = 2200;
+
+function buildPraise(bones, pose) {
+  praiseJoints.length = 0;
+  for (const [name, euler] of Object.entries(pose)) {
+    const bone = bones.get(name);
+    if (!bone) continue;
+    praiseJoints.push({
+      bone,
+      base: bone.quaternion.clone(),
+      offset: new THREE.Quaternion().setFromEuler(new THREE.Euler(euler[0], euler[1], euler[2])),
+    });
+  }
+}
+
+function praiseNow() {
+  flashPraise();
+}
+
+const scratch = new THREE.Quaternion();
+
+function applyPraise(delta) {
+  if (!praiseJoints.length) return;
+  let target = 0;
+  if (praiseLock) {
+    target = 1;
+  } else if (praiseStart >= 0) {
+    const t = (performance.now() - praiseStart) / 1000;
+    if (t > PRAISE_HOLD / 1000 + .45) {
+      praiseStart = -1;
+    } else if (t < .35) {
+      target = t / .35;
+    } else if (t > PRAISE_HOLD / 1000) {
+      target = Math.max(0, 1 - (t - PRAISE_HOLD / 1000) / .45);
+    } else {
+      target = 1;
+    }
+  }
+  praiseW += (target - praiseW) * Math.min(1, delta * 12);
+  if (praiseW < .002) return;
+  for (const joint of praiseJoints) {
+    scratch.copy(joint.base).multiply(joint.offset);
+    joint.bone.quaternion.copy(joint.base).slerp(scratch, praiseW);
+  }
+}
+
 function draw(timestamp) {
   clock.update(timestamp);
   const delta = Math.min(clock.getDelta(), .05);
@@ -376,9 +489,11 @@ function draw(timestamp) {
     if (phaseTime >= motion.getClip().duration) {
       phaseTime = 0;
       applyPose();
+      if (!praiseMode) paintNote(`第 ${qi + 1} 题`, '提示在右边', '先想清楚再选');
       updateState('reading');
     }
   }
+  applyPraise(delta);
   gaze.x += (gaze.tx - gaze.x) * .06;
   gaze.y += (gaze.ty - gaze.y) * .06;
   camera.position.set(-.42 + gaze.x * .09, .85 - gaze.y * .06, 1.58);
@@ -428,9 +543,12 @@ async function start() {
   actor = gltf.scene;
   scene.add(actor);
   const clip = gltf.animations[0];
+  const bones = new Map();
   actor.traverse(node => {
     if (node.isSkinnedMesh) node.frustumCulled = false;
-    if (node.isBone && node.name.endsWith('RightHandIndex2')) finger = node;
+    if (!node.isBone) return;
+    bones.set(node.name.replace('mixamorig:', ''), node);
+    if (node.name.endsWith('RightHandIndex2')) finger = node;
   });
   if (!clip || !finger || clip.duration <= deliveryTime) throw new Error('缺少小满的递便签动作。');
   mixer = new THREE.AnimationMixer(actor);
@@ -438,6 +556,24 @@ async function start() {
   motion.play();
   motion.paused = true;
   applyPose();
+
+  // 调姿势用：?pose=RightArm:-1,0,-0.6|RightForeArm:0,-1.2,0
+  const override = {};
+  const raw = new URLSearchParams(location.search).get('pose');
+  if (raw) {
+    for (const part of raw.split('|')) {
+      const [name, nums] = part.split(':');
+      if (!name || !nums) continue;
+      override[name] = nums.split(',').map(Number);
+    }
+  }
+  const hasOverride = Object.keys(override).length > 0;
+  buildPraise(bones, hasOverride ? override : PRAISE_POSE);
+  if (hasOverride) {
+    praiseLock = true;
+    document.title = `praise ${praiseJoints.length} / bones ${bones.size}`;
+  }
+
   window.__xiaomanReady = true;
   if (state === 'reading') updateState('reading');
 }

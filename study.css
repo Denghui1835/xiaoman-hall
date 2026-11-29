@@ -97,3 +97,9 @@ h1 { margin: 0; font-size: clamp(24px,2.6vw,32px); font-weight: 760; letter-spac
 
 
 
+
+/* 答对的赞 */
+.praise { position: absolute; right: 20px; top: 18px; display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 12px; border-radius: 999px; background: #f4ffd8; color: #3c5130; font-size: 13px; font-weight: 750; box-shadow: 0 8px 22px #1d352740; animation: praise-pop .32s cubic-bezier(.2,1.4,.5,1); }
+.praise b { font-size: 17px; line-height: 1; }
+.praise span { letter-spacing: .02em; }
+@keyframes praise-pop { from { transform: scale(.65) translateY(-6px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
